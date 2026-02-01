@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Feedback Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.95;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+        
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .chart-container.full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .chart-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 400px;
+        }
+        
+        .chart-wrapper.small {
+            height: 300px;
+        }
+        
+        .chart-wrapper.large {
+            height: 500px;
+        }
+        
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 30px;
+            padding: 20px;
+            opacity: 0.9;
+        }
+        
+        @media (max-width: 768px) {
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Employee Feedback Analytics Dashboard</h1>
+            <p>Interactive visualization of employee sentiment and ratings data</p>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">148</div>
+                <div class="stat-label">Total Reviews</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">66.9%</div>
+                <div class="stat-label">Positive Sentiment</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">11</div>
+                <div class="stat-label">Reviews with Themes</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">2</div>
+                <div class="stat-label">Platforms</div>
+            </div>
+        </div>
+        
+        <div class="chart-grid">
+            <div class="chart-container">
+                <div class="chart-title">Overall Sentiment Distribution</div>
+                <div class="chart-wrapper small">
+                    <canvas id="overallChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <div class="chart-title">Sentiment by Platform</div>
+                <div class="chart-wrapper small">
+                    <canvas id="platformChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chart-grid">
+            <div class="chart-container">
+                <div class="chart-title">Sentiment by Theme (Grouped)</div>
+                <div class="chart-wrapper">
+                    <canvas id="themeGroupedChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <div class="chart-title">Sentiment by Theme (Stacked)</div>
+                <div class="chart-wrapper">
+                    <canvas id="themeStackedChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chart-grid">
+            <div class="chart-container full-width">
+                <div class="chart-title">Platform Comparison (Percentage)</div>
+                <div class="chart-wrapper">
+                    <canvas id="platformPercentChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chart-grid">
+            <div class="chart-container full-width">
+                <div class="chart-title">Sentiment Trends Over Time</div>
+                <div class="chart-wrapper large">
+                    <canvas id="timelineChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chart-grid">
+            <div class="chart-container full-width">
+                <div class="chart-title">Average Ratings by Sentiment</div>
+                <div class="chart-wrapper">
+                    <canvas id="ratingsChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>💡 Tip: Hover over charts for detailed information • Click legend items to show/hide data</p>
+        </div>
+    </div>
+
+    <script>
+        // Color scheme
+        const colors = {
+            positive: '#2ecc71',
+            neutral: '#f39c12',
+            negative: '#e74c3c',
+            positiveAlpha: 'rgba(46, 204, 113, 0.7)',
+            neutralAlpha: 'rgba(243, 156, 18, 0.7)',
+            negativeAlpha: 'rgba(231, 76, 60, 0.7)'
+        };
+
+        // Chart data
+        const data = {
+            "theme_sentiment": {"themes": ["Burnout", "Burnout, Scheduling Issues", "Scheduling Issues", "Training Gaps"], "positive": [1, 1, 5, 2], "neutral": [0, 0, 0, 2], "negative": [0, 0, 0, 0]},
+            "platform_sentiment": {"platforms": ["Glassdoor", "YouTube"], "positive": [89, 10], "neutral": [49, 0], "negative": [0, 0]},
+            "overall_sentiment": {"labels": ["positive", "neutral"], "values": [99, 49]},
+            "platform_percentage": {"platforms": ["Glassdoor", "YouTube"], "positive": [64.49, 100.0], "neutral": [35.51, 0.0], "negative": [0.0, 0.0]},
+            "timeline": {"dates": ["2025-02", "2025-03", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01"], "positive": [11, 13, 16, 14, 3, 0, 1, 0, 0, 4, 6, 31], "neutral": [5, 4, 7, 4, 3, 0, 0, 0, 0, 2, 4, 20], "negative": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+            "ratings_heatmap": {"sentiments": ["positive", "neutral", "negative"], "categories": ["Overall", "Work-Life Balance", "Compensation & Benefits", "Senior Leadership", "Career Opportunities"], "values": [[3.95, 3.53, 3.86, 3.50, 3.82], [2.84, 2.39, 2.45, 2.29, 2.73], [0.0, 0.0, 0.0, 0.0, 0.0]]}
+        };
+
+        // 1. Overall Sentiment Pie Chart
+        new Chart(document.getElementById('overallChart'), {
+            type: 'doughnut',
+            data: {
+                labels: data.overall_sentiment.labels.map(l => l.charAt(0).toUpperCase() + l.slice(1)),
+                datasets: [{
+                    data: data.overall_sentiment.values,
+                    backgroundColor: [colors.positive, colors.neutral],
+                    borderWidth: 3,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { font: { size: 14 }, padding: 15 }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                return `${context.label}: ${context.parsed} (${percentage}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 2. Platform Sentiment Grouped Bar
+        new Chart(document.getElementById('platformChart'), {
+            type: 'bar',
+            data: {
+                labels: data.platform_sentiment.platforms,
+                datasets: [
+                    {
+                        label: 'Positive',
+                        data: data.platform_sentiment.positive,
+                        backgroundColor: colors.positive,
+                        borderWidth: 0
+                    },
+                    {
+                        label: 'Neutral',
+                        data: data.platform_sentiment.neutral,
+                        backgroundColor: colors.neutral,
+                        borderWidth: 0
+                    },
+                    {
+                        label: 'Negative',
+                        data: data.platform_sentiment.negative,
+                        backgroundColor: colors.negative,
+                        borderWidth: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { font: { size: 13 }, padding: 12 }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(0,0,0,0.05)' }
+                    }
+                }
+            }
+        });
+
+        // 3. Theme Sentiment Grouped Bar
+        new Chart(document.getElementById('themeGroupedChart'), {
+            type: 'bar',
+            data: {
+                labels: data.theme_sentiment.themes,
+                datasets: [
+                    {
+                        label: 'Positive',
+                        data: data.theme_sentiment.positive,
+                        backgroundColor: colors.positive,
+                        borderWidth: 0
+                    },
+                    {
+                        label: 'Neutral',
+                        data: data.theme_sentiment.neutral,
+                        backgroundColor: colors.neutral,
+                        borderWidth: 0
+                    },
+                    {
+                        label: 'Negative',
+                        data: data.theme_sentiment.negative,
+                        backgroundColor: colors.negative,
+                        borderWidth: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { font: { size: 13 }, padding: 12 }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(0,0,0,0.05)' }
+                    },
+                    x: {
+                        ticks: {
+                            autoSkip: false,
+                            maxRotation: 45,
+                            minRotation: 45
+                        }
+                    }
+                }
+            }
+        });
+
+        // 4. Theme Sentiment Stacked Bar
+        new Chart(document.getElementById('themeStackedChart'), {
+            type: 'bar',
+            data: {
+                labels: data.theme_sentiment.themes,
+                datasets: [
+                    {
+                        label: 'Positive',
+                        data: data.theme_sentiment.positive,
+                        backgroundColor: colors.positive,
+                        borderWidth: 0
+                    },
+                    {
+                        label: 'Neutral',
+                        data: data.theme_sentiment.neutral,
+                        backgroundColor: colors.neutral,
+                        borderWidth: 0
+                    },
+                    {
+                        label: 'Negative',
+                        data: data.theme_sentiment.negative,
+                        backgroundColor: colors.negative,
+                        borderWidth: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { font: { size: 13 }, padding: 12 }
+                    }
+                },
+                scales: {
+                    x: {
+                        stacked: true,
+                        ticks: {
+                            autoSkip: false,
+                            maxRotation: 45,
+                            minRotation: 45
+                        }
+                    },
+                    y: {
+                        stacked: true,
+                        beginAtZero: true,
+                        grid: { color: 'rgba(0,0,0,0.05)' }
+                    }
+                }
+            }
+        });
+
+        // 5. Platform Percentage Horizontal Stacked Bar
+        new Chart(document.getElementById('platformPercentChart'), {
+            type: 'bar',
+            data: {
+                labels: data.platform_percentage.platforms,
+                datasets: [
+                    {
+                        label: 'Positive',
+                        data: data.platform_percentage.positive,
+                        backgroundColor: colors.positive,
+                        borderWidth: 0
+                    },
+                    {
+                        label: 'Neutral',
+                        data: data.platform_percentage.neutral,
+                        backgroundColor: colors.neutral,
+                        borderWidth: 0
+                    },
+                    {
+                        label: 'Negative',
+                        data: data.platform_percentage.negative,
+                        backgroundColor: colors.negative,
+                        borderWidth: 0
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { font: { size: 13 }, padding: 12 }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.dataset.label}: ${context.parsed.x.toFixed(1)}%`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        stacked: true,
+                        max: 100,
+                        grid: { color: 'rgba(0,0,0,0.05)' },
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    },
+                    y: {
+                        stacked: true
+                    }
+                }
+            }
+        });
+
+        // 6. Timeline Area Chart
+        new Chart(document.getElementById('timelineChart'), {
+            type: 'line',
+            data: {
+                labels: data.timeline.dates,
+                datasets: [
+                    {
+                        label: 'Positive',
+                        data: data.timeline.positive,
+                        backgroundColor: colors.positiveAlpha,
+                        borderColor: colors.positive,
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Neutral',
+                        data: data.timeline.neutral,
+                        backgroundColor: colors.neutralAlpha,
+                        borderColor: colors.neutral,
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { font: { size: 13 }, padding: 12 }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        stacked: true,
+                        grid: { color: 'rgba(0,0,0,0.05)' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            maxRotation: 45,
+                            minRotation: 45
+                        }
+                    }
+                },
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                }
+            }
+        });
+
+        // 7. Ratings by Sentiment Grouped Bar
+        new Chart(document.getElementById('ratingsChart'), {
+            type: 'bar',
+            data: {
+                labels: data.ratings_heatmap.categories,
+                datasets: [
+                    {
+                        label: 'Positive',
+                        data: data.ratings_heatmap.values[0],
+                        backgroundColor: colors.positive,
+                        borderWidth: 0
+                    },
+                    {
+                        label: 'Neutral',
+                        data: data.ratings_heatmap.values[1],
+                        backgroundColor: colors.neutral,
+                        borderWidth: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { font: { size: 13 }, padding: 12 }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.dataset.label}: ${context.parsed.y.toFixed(2)} / 5.0`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 5,
+                        grid: { color: 'rgba(0,0,0,0.05)' },
+                        ticks: {
+                            stepSize: 1
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            autoSkip: false,
+                            maxRotation: 45,
+                            minRotation: 45
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
